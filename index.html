@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-<script>window.SLSA_API_URL = "https://script.google.com/macros/s/AKfycbzJM4J6iye1_sS4Hemxef6CH8BMtpj7eud-2HnAOLFL_nRRo7LFMP5n-uGtwPTCTffyVw/exec"; window.SLSA_BUILD = "f51cfcd";</script>
+<script>window.SLSA_API_URL = "https://script.google.com/macros/s/AKfycbzJM4J6iye1_sS4Hemxef6CH8BMtpj7eud-2HnAOLFL_nRRo7LFMP5n-uGtwPTCTffyVw/exec"; window.SLSA_BUILD = "e156636";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1B3A6B">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -290,6 +290,17 @@ details.fold .plus{width:28px; height:28px; font-size:18px}
 details.fold.empty .plus{background:var(--grey-soft); color:var(--muted)}
 .foldbody{padding:0 14px 14px; display:flex; flex-direction:column; gap:8px}
 .ftitle{font-weight:700; color:var(--ink)} .ftitle small{display:block; font-weight:400; font-size:12px; color:var(--muted)}
+.slsa-mstable{table-layout:fixed; min-width:640px} .slsa-mstable th:first-child{width:36%}
+.slsa-mstable .slsa-mspart th{background:var(--grey-soft); font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted)}
+.slsa-mscount{all:unset; cursor:pointer; min-width:34px; padding:4px 10px; border-radius:999px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; border:1px solid var(--line); background:#fff}
+.slsa-mscount:focus-visible{outline:3px solid var(--blue); outline-offset:2px}
+.slsa-mscount.wait{border-color:var(--blue)} .slsa-mscount.back{border-color:var(--coral)} .slsa-mscount.done{border-color:var(--green)}
+.slsa-mscount.on{background:var(--ink); color:#fff; border-color:var(--ink)}
+.slsa-mscount.zero{cursor:default; color:var(--muted); border-color:transparent}
+.slsa-mswho td{background:#fafbfa}
+.slsa-mschip{all:unset; cursor:pointer; display:inline-block; margin:6px 6px 0 0; padding:6px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:13px}
+.slsa-mschip:hover{border-color:var(--ink)}
+.slsa-msready{text-align:right; font-size:13px} .slsa-msready b{font-family:var(--display); font-size:22px}
 .count{font-family:var(--display); font-weight:800; font-size:20px; color:var(--ink); min-width:32px; text-align:right; font-variant-numeric:tabular-nums}
 .count.zero{color:var(--muted); font-weight:600}
 .frow{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:#fff}
@@ -2535,11 +2546,12 @@ function renderDash() {
     tile('In training', c['IN TRAINING'], "trSetStatus('IN TRAINING')", onTeachers && F.status === 'IN TRAINING') +
     tile('Demo pending', c['DEMO ASSESSMENT PENDING'], "trSetStatus('DEMO ASSESSMENT PENDING')", onTeachers && F.status === 'DEMO ASSESSMENT PENDING') +
     tile('Trial Class & Parents Academy Ready', c['TRIAL CLASS READY'], "trSetStatus('TRIAL CLASS READY')", onTeachers && F.status === 'TRIAL CLASS READY') +
+    tile('Regular Class Ready', c['REGULAR CLASS READY'], "trSetStatus('REGULAR CLASS READY')", onTeachers && F.status === 'REGULAR CLASS READY') +
     tile('Needs attention', c.attention, 'trAttentionOnly()', onTeachers && F.attention) + '</div>' +
     '';
   var focusN = focusLists(rows).reduce(function (n, l) { return n + (l.id === 'notstarted' ? 0 : l.rows.length); }, 0);
   $('app').innerHTML = trHeader(d) + batchSwitch(d) + '<div class="layout">' + trNav(focusN) + '<div class="maincol"><section class="card">' + tiles + '</section><div id="dashBody" class="list"></div></div></div>';
-  if (TR.tab === 'teachers') renderTeachersTab(); else if (TR.tab === 'questions') renderQuestionsTab(); else if (TR.tab === 'leaderboard') renderLeaderboard(); else renderFocus();
+  if (TR.tab === 'teachers') renderTeachersTab(); else if (TR.tab === 'questions') renderQuestionsTab(); else if (TR.tab === 'leaderboard') renderLeaderboard(); else if (TR.tab === 'milestones') renderMilestones(); else renderFocus();
 }
 
 function trHeader(d) {
@@ -2557,7 +2569,7 @@ function batchSwitch(d) {
 }
 
 function trNav(focusN) {
-  var items = [['focus', 'Top Focus', '!', focusN], ['leaderboard', 'Leaderboard', '#'], ['teachers', 'All teachers', '☰'], ['questions', 'Question analysis', '?']];
+  var items = [['focus', 'Top Focus', '!', focusN], ['milestones', 'Milestones', '◇'], ['leaderboard', 'Leaderboard', '#'], ['teachers', 'All teachers', '☰'], ['questions', 'Question analysis', '?']];
   return '<nav class="sidenav" aria-label="My Teachers"><span class="navlbl">Teachers</span>' + items.map(function (t) {
     return '<button class="navitem" aria-current="' + (TR.tab === t[0]) + '" onclick="dashTab(\'' + t[0] + '\')"><span class="nd ic" aria-hidden="true">' + t[2] + '</span><span>' + t[1] + '</span>' +
       (t[3] ? '<span class="nb hot">' + t[3] + '</span>' : '<span></span>') + '</button>';
@@ -2601,6 +2613,50 @@ function trCopyEmails(id) {
   var done = function () { toast(l.rows.length + ' emails copied.'); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { prompt('Copy these emails:', text); });
   else prompt('Copy these emails:', text);
+}
+
+/* ---------- milestones ---------- */
+/* Each ready level, part by part: who has not submitted, who is waiting for review, who was sent back, who is done.
+   Click a number to see the teachers. Built from the dashboard data, so it opens at once. */
+var MS_GROUPS = [['todo', 'Not submitted'], ['wait', 'To review'], ['back', 'Sent back'], ['done', 'Approved']];
+function msGroup(st, practical) {
+  if (st === 'APPROVED' || st === 'COMPLETED' || st === 'PASS' || st === 'WEAK PASS') return 'done';
+  if (st === 'NEEDS REVISION' || st === 'NOT YET') return 'back';
+  if (st === 'SUBMITTED') return 'wait';
+  return 'todo';
+}
+function msToggle(id) { TR.msOpen = TR.msOpen === id ? '' : id; renderMilestones(); }
+function renderMilestones() {
+  var d = S.cache.dash, rows = batchRows(), list = d.milestones || [];
+  var html = list.map(function (m, mi) {
+    var ready = rows.filter(function (r) { return (r.readyLevels || []).indexOf(m.level) >= 0; }).length;
+    var pc = rows.length ? Math.round(ready / rows.length * 100) : 0;
+    var parts = m.parts.map(function (p) {
+      var lines = p.items.map(function (it) {
+        var groups = { todo: [], wait: [], back: [], done: [] };
+        rows.forEach(function (r) { var st = (r.ms || {})[it.key]; if (st) groups[msGroup(st, it.practical)].push(r); });
+        var cells = MS_GROUPS.map(function (g) {
+          var id = it.key + '|' + g[0], n = groups[g[0]].length, on = TR.msOpen === id;
+          var label = it.practical ? { todo: 'Not scored', wait: '', back: 'Not yet, redo', done: 'Passed' }[g[0]] : g[1];
+          if (it.practical && g[0] === 'wait') return '<td class="num"><span class="muted small">–</span></td>';
+          return '<td class="num"><button class="slsa-mscount ' + g[0] + (n ? '' : ' zero') + (on ? ' on' : '') + '" type="button" aria-expanded="' + on + '" title="' + esc(label) + '"' + (n ? ' onclick="msToggle(\'' + esc(id) + '\')"' : ' disabled') + '>' + n + '</button></td>';
+        }).join('');
+        var openG = TR.msOpen && TR.msOpen.indexOf(it.key + '|') === 0 ? TR.msOpen.slice(it.key.length + 1) : '';
+        var who = openG ? '<tr class="slsa-mswho"><td colspan="5"><div class="small muted">' + esc((MS_GROUPS.filter(function (g) { return g[0] === openG; })[0] || [])[1] || '') + ' · ' + esc(it.title) + '</div>' +
+          groups[openG].sort(function (a, b) { return a.name < b.name ? -1 : 1; }).map(function (r) {
+            return '<button class="slsa-mschip" type="button" onpointerenter="prefetchTeacher(\'' + esc(r.nrp) + '\')" onclick="openTeacher(\'' + esc(r.nrp) + '\',\'' + (it.practical ? 'practical' : 'tasks') + '\')"><b>' + esc(r.name) + '</b> <span class="muted">' + esc(r.center) + '</span></button>';
+          }).join('') + '</td></tr>' : '';
+        return '<tr><td class="cw">' + esc(it.title) + (it.required ? '' : ' <span class="small muted">(optional)</span>') + (it.audience ? ' <span class="small muted">· ' + esc(it.audience) + ' only</span>' : '') + '</td>' + cells + '</tr>' + who;
+      }).join('');
+      return '<tr class="slsa-mspart"><th colspan="5">' + esc(p.part) + '</th></tr>' + lines;
+    }).join('');
+    return '<section class="card"><div class="row between"><div><div class="eyebrow">Milestone ' + (mi + 1) + '</div><h2>' + esc(m.label) + '</h2></div>' +
+      '<div class="slsa-msready"><b>' + ready + '</b> of ' + rows.length + ' ready<div class="bar slsa-minw70"><i style="width:' + pc + '%"></i></div></div></div>' +
+      '<div class="tablewrap"><table class="t slsa-mstable"><thead><tr><th>Task</th>' + MS_GROUPS.map(function (g) { return '<th class="num">' + esc(g[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (parts || '<tr><td colspan="5" class="muted">No tasks in this milestone yet.</td></tr>') + '</tbody></table></div></section>';
+  }).join('');
+  $('dashBody').innerHTML = '<section class="card"><h2>Milestones</h2><p class="small muted">Each milestone, part by part: how many teachers have not submitted each task, are waiting for your review, were sent back, or are approved. Click a number to see who. Teachers can work in any order, so a teacher can show in both milestones.</p></section>' +
+    (html || '<section class="card"><p class="muted">No milestones set up yet.</p></section>');
 }
 
 /* ---------- leaderboard ---------- */
