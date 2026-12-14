@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-<script>window.SLSA_API_URL = "https://script.google.com/macros/s/AKfycbzJM4J6iye1_sS4Hemxef6CH8BMtpj7eud-2HnAOLFL_nRRo7LFMP5n-uGtwPTCTffyVw/exec"; window.SLSA_BUILD = "e156636";</script>
+<script>window.SLSA_API_URL = "https://script.google.com/macros/s/AKfycbzJM4J6iye1_sS4Hemxef6CH8BMtpj7eud-2HnAOLFL_nRRo7LFMP5n-uGtwPTCTffyVw/exec"; window.SLSA_BUILD = "4b47ff1";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1B3A6B">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -295,11 +295,15 @@ details.fold.empty .plus{background:var(--grey-soft); color:var(--muted)}
 .slsa-mscount{all:unset; cursor:pointer; min-width:34px; padding:4px 10px; border-radius:999px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; border:1px solid var(--line); background:#fff}
 .slsa-mscount:focus-visible{outline:3px solid var(--blue); outline-offset:2px}
 .slsa-mscount.wait{border-color:var(--blue)} .slsa-mscount.back{border-color:var(--coral)} .slsa-mscount.done{border-color:var(--green)}
-.slsa-mscount.on{background:var(--ink); color:#fff; border-color:var(--ink)}
 .slsa-mscount.zero{cursor:default; color:var(--muted); border-color:transparent}
-.slsa-mswho td{background:#fafbfa}
-.slsa-mschip{all:unset; cursor:pointer; display:inline-block; margin:6px 6px 0 0; padding:6px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:13px}
-.slsa-mschip:hover{border-color:var(--ink)}
+.slsa-msbox{max-width:520px; max-height:80vh}
+.slsa-msbox h3{margin:2px 0 0}
+.slsa-mshead{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:start}
+.slsa-mslist{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; overflow:auto; min-height:0}
+.slsa-msrow{all:unset; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 14px; border-bottom:1px solid var(--line)}
+.slsa-msrow:last-child{border-bottom:0} .slsa-msrow:hover{background:var(--grey-soft)}
+.slsa-msrow:focus-visible{outline:3px solid var(--blue); outline-offset:-3px}
+.slsa-msrow[hidden]{display:none}
 .slsa-msready{text-align:right; font-size:13px} .slsa-msready b{font-family:var(--display); font-size:22px}
 .count{font-family:var(--display); font-weight:800; font-size:20px; color:var(--ink); min-width:32px; text-align:right; font-variant-numeric:tabular-nums}
 .count.zero{color:var(--muted); font-weight:600}
@@ -2625,7 +2629,36 @@ function msGroup(st, practical) {
   if (st === 'SUBMITTED') return 'wait';
   return 'todo';
 }
-function msToggle(id) { TR.msOpen = TR.msOpen === id ? '' : id; renderMilestones(); }
+/** Teachers on one Milestones count, in a pop-up with a search box (clean even with 100+ names). */
+function msOpen(mi, key, g) {
+  var m = (S.cache.dash.milestones || [])[mi], it = null, part = '';
+  (m ? m.parts : []).forEach(function (p) { p.items.forEach(function (x) { if (x.key === key) { it = x; part = p.part; } }); });
+  if (!it) return;
+  var people = batchRows().filter(function (r) { var st = (r.ms || {})[key]; return st && msGroup(st) === g; })
+    .sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+  var label = it.practical ? { todo: 'Not scored', back: 'Not yet, redo', done: 'Passed' }[g] : (MS_GROUPS.filter(function (x) { return x[0] === g; })[0] || [])[1];
+  msClose();
+  document.body.insertAdjacentHTML('beforeend', '<div class="qmodal" id="msModal" role="dialog" aria-modal="true" aria-labelledby="msTitle"><div class="box slsa-msbox">' +
+    '<div class="slsa-mshead"><div><div class="eyebrow">' + esc(m.label + ' · ' + part) + '</div><h3 id="msTitle">' + esc(label) + ': ' + esc(it.title) + ' <span class="muted">(' + people.length + ')</span></h3></div>' +
+    '<button class="btn alt" type="button" onclick="msClose()">Close ✕</button></div>' +
+    (people.length > 8 ? '<input type="search" id="msFind" placeholder="Search name or center" aria-label="Search">' : '') +
+    '<div class="slsa-mslist" id="msList">' + people.map(function (r) {
+      return '<button class="slsa-msrow" type="button" data-q="' + esc((r.name + ' ' + r.center + ' ' + r.batch).toLowerCase()) + '" onpointerenter="prefetchTeacher(\'' + esc(r.nrp) + '\')" onclick="msClose();openTeacher(\'' + esc(r.nrp) + '\',\'' + (it.practical ? 'practical' : 'tasks') + '\')">' +
+        '<span><b>' + esc(r.name) + '</b><br><span class="small muted">' + esc([r.center, r.batch].filter(Boolean).join(' · ')) + '</span></span><span class="small">Open →</span></button>';
+    }).join('') + '</div><p class="small muted" id="msNone" hidden>No one matches.</p></div></div>');
+  var modal = $('msModal'), find = $('msFind');
+  modal.addEventListener('click', function (e) { if (e.target === modal) msClose(); });
+  if (find) {
+    find.addEventListener('input', function () {
+      var q = find.value.trim().toLowerCase(), n = 0;
+      document.querySelectorAll('#msList .slsa-msrow').forEach(function (b) { var on = !q || b.dataset.q.indexOf(q) >= 0; b.hidden = !on; if (on) n++; });
+      $('msNone').hidden = n > 0;
+    });
+    find.focus();
+  }
+}
+function msClose() { var x = document.getElementById('msModal'); if (x) x.parentNode.removeChild(x); }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') msClose(); });
 function renderMilestones() {
   var d = S.cache.dash, rows = batchRows(), list = d.milestones || [];
   var html = list.map(function (m, mi) {
@@ -2636,17 +2669,12 @@ function renderMilestones() {
         var groups = { todo: [], wait: [], back: [], done: [] };
         rows.forEach(function (r) { var st = (r.ms || {})[it.key]; if (st) groups[msGroup(st, it.practical)].push(r); });
         var cells = MS_GROUPS.map(function (g) {
-          var id = it.key + '|' + g[0], n = groups[g[0]].length, on = TR.msOpen === id;
+          var n = groups[g[0]].length;
           var label = it.practical ? { todo: 'Not scored', wait: '', back: 'Not yet, redo', done: 'Passed' }[g[0]] : g[1];
           if (it.practical && g[0] === 'wait') return '<td class="num"><span class="muted small">–</span></td>';
-          return '<td class="num"><button class="slsa-mscount ' + g[0] + (n ? '' : ' zero') + (on ? ' on' : '') + '" type="button" aria-expanded="' + on + '" title="' + esc(label) + '"' + (n ? ' onclick="msToggle(\'' + esc(id) + '\')"' : ' disabled') + '>' + n + '</button></td>';
+          return '<td class="num"><button class="slsa-mscount ' + g[0] + (n ? '' : ' zero') + '" type="button" title="' + esc(label) + '"' + (n ? ' onclick="msOpen(' + mi + ',\'' + esc(it.key) + '\',\'' + g[0] + '\')"' : ' disabled') + '>' + n + '</button></td>';
         }).join('');
-        var openG = TR.msOpen && TR.msOpen.indexOf(it.key + '|') === 0 ? TR.msOpen.slice(it.key.length + 1) : '';
-        var who = openG ? '<tr class="slsa-mswho"><td colspan="5"><div class="small muted">' + esc((MS_GROUPS.filter(function (g) { return g[0] === openG; })[0] || [])[1] || '') + ' · ' + esc(it.title) + '</div>' +
-          groups[openG].sort(function (a, b) { return a.name < b.name ? -1 : 1; }).map(function (r) {
-            return '<button class="slsa-mschip" type="button" onpointerenter="prefetchTeacher(\'' + esc(r.nrp) + '\')" onclick="openTeacher(\'' + esc(r.nrp) + '\',\'' + (it.practical ? 'practical' : 'tasks') + '\')"><b>' + esc(r.name) + '</b> <span class="muted">' + esc(r.center) + '</span></button>';
-          }).join('') + '</td></tr>' : '';
-        return '<tr><td class="cw">' + esc(it.title) + (it.required ? '' : ' <span class="small muted">(optional)</span>') + (it.audience ? ' <span class="small muted">· ' + esc(it.audience) + ' only</span>' : '') + '</td>' + cells + '</tr>' + who;
+        return '<tr><td class="cw">' + esc(it.title) + (it.required ? '' : ' <span class="small muted">(optional)</span>') + (it.audience ? ' <span class="small muted">· ' + esc(it.audience) + ' only</span>' : '') + '</td>' + cells + '</tr>';
       }).join('');
       return '<tr class="slsa-mspart"><th colspan="5">' + esc(p.part) + '</th></tr>' + lines;
     }).join('');
@@ -2655,7 +2683,7 @@ function renderMilestones() {
       '<div class="tablewrap"><table class="t slsa-mstable"><thead><tr><th>Task</th>' + MS_GROUPS.map(function (g) { return '<th class="num">' + esc(g[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       (parts || '<tr><td colspan="5" class="muted">No tasks in this milestone yet.</td></tr>') + '</tbody></table></div></section>';
   }).join('');
-  $('dashBody').innerHTML = '<section class="card"><h2>Milestones</h2><p class="small muted">Each milestone, part by part: how many teachers have not submitted each task, are waiting for your review, were sent back, or are approved. Click a number to see who. Teachers can work in any order, so a teacher can show in both milestones.</p></section>' +
+  $('dashBody').innerHTML = '<section class="card"><h2>Milestones</h2><p class="small muted">Each milestone, part by part: how many teachers have not submitted each task, are waiting for your review, were sent back, or are approved. Click a number to see who, in a pop-up. Teachers can work in any order, so a teacher can show in both milestones.</p></section>' +
     (html || '<section class="card"><p class="muted">No milestones set up yet.</p></section>');
 }
 
