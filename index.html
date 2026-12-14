@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-<script>window.SLSA_API_URL = "https://script.google.com/macros/s/AKfycbzJM4J6iye1_sS4Hemxef6CH8BMtpj7eud-2HnAOLFL_nRRo7LFMP5n-uGtwPTCTffyVw/exec"; window.SLSA_BUILD = "4b47ff1";</script>
+<script>window.SLSA_API_URL = "https://script.google.com/macros/s/AKfycbzJM4J6iye1_sS4Hemxef6CH8BMtpj7eud-2HnAOLFL_nRRo7LFMP5n-uGtwPTCTffyVw/exec"; window.SLSA_BUILD = "4884836";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1B3A6B">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -1967,7 +1967,7 @@ function lpRender(box, S, hooks) {
     '<div class="lpbox lpgen"><h4>' + (multi ? '5' : '4') + ' · Make your lesson plan</h4><p class="small" data-sum>' + st.mins + ' minutes · ' + st.steps + ' steps · students lead ' + st.pct + '% of the steps</p>' +
       (hooks.myPlan ? '<div class="notice ok">Your lesson plan is ready. <a href="' + esc(hooks.myPlan.url) + '" target="_blank" rel="noopener" data-nopop><b>Open it in Google Sheets</b></a></div>' : '') +
       '<div class="row"><button class="btn yellow" type="button" data-act="make">' + (hooks.myPlan ? 'Make a new copy' : 'Make my lesson plan') + '</button><span class="small" data-msg></span></div>' +
-      '<p class="small muted slsa-mb0">' + (hooks.note || 'It opens in Google Sheets, in the Sparks lesson plan format, and is saved in your folder.') + '</p><div data-out></div></div>';
+      '<p class="small muted slsa-mb0">' + (hooks.note || 'It opens in Google Sheets, in the SLSA lesson plan format, and is saved in your folder. Then link every step to an objective or can-do in the Serves column.') + '</p><div data-out></div></div>';
   var sum = function () { var s = lpStats(P), el = box.querySelector('[data-sum]'); if (el) el.textContent = s.mins + ' minutes · ' + s.steps + ' steps · students lead ' + s.pct + '% of the steps'; if (hooks.onChange) hooks.onChange(); };
   box.oninput = box.onchange = function (e) {
     var el = e.target; if (!el.hasAttribute || !el.hasAttribute('data-k')) return;
@@ -2068,21 +2068,31 @@ function fillCases(m) {
   };
 }
 
-/** On the lesson plan task: a blank copy of the template with the class details filled in. */
+/** On the lesson plan task: a blank copy of the SLSA template with the class and lesson design filled in. */
+var LP_PILLARS = ['Verbal & Non Verbal', 'Audience Engagement', 'Critical Thinking & Problem Solving', 'Collaboration & Teamwork', 'Emotional Intelligence'];
+var LP_SEL = ['Self-awareness', 'Self-management', 'Social awareness', 'Relationship skills', 'Responsible decision-making'];
 function planMaker(m, slot) {
   if (!slot) return;
   var mine = m.myPlan;
-  slot.innerHTML = '<h4 style="margin-top:0">Start from the Sparks lesson plan template</h4>' +
+  var sel = function (id, list, first) { return '<select id="' + id + '"><option value="">' + first + '</option>' + list.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join('') + '</select>'; };
+  slot.innerHTML = '<h4 style="margin:0 0 4px">Start from the SLSA lesson plan template</h4>' +
+    '<p class="small muted">Plan it the SLSA way: a real problem, objectives and can-do statements you can see, and every activity linked to them.</p>' +
     (mine ? '<div class="notice ok">Your lesson plan is ready. <a href="' + esc(mine.url) + '" target="_blank" rel="noopener" data-nopop><b>Open it in Google Sheets</b></a></div>' : '') +
     '<div class="lpgrid4"><label class="f">Class<input type="text" id="lpCls" placeholder="e.g. Kids F1-A Tue/Thu 4pm"></label>' +
     '<label class="f">Date<input type="date" id="lpDate" value="' + lpToday() + '"></label>' +
     '<label class="f"># of students<input type="text" id="lpN" placeholder="e.g. 8"></label>' +
-    '<label class="f">What do you know about them?<input type="text" id="lpAbout" placeholder="e.g. 2 shy, Dika restless"></label></div>' +
+    '<label class="f">Lesson from the course map<input type="text" id="lpTopic" placeholder="e.g. Unit 2 L1 Structuring Ideas"></label></div>' +
+    '<label class="f" style="margin-top:8px">Driving problem or question<textarea id="lpProblem" rows="2" placeholder="The real problem students solve, e.g. Nobody understood Mimi\'s story. How can we help her?"></textarea></label>' +
+    '<div class="lpgrid4" style="margin-top:8px"><label class="f">Pillar focus 1' + sel('lpP1', LP_PILLARS, 'Choose') + '</label>' +
+    '<label class="f">Pillar focus 2 (optional)' + sel('lpP2', LP_PILLARS, 'None') + '</label>' +
+    '<label class="f">SEL skill' + sel('lpSel', LP_SEL, 'Choose') + '</label>' +
+    '<label class="f">SEL strategy you will teach<input type="text" id="lpSelHow" placeholder="e.g. Stop, breathe, then talk"></label></div>' +
     '<div class="row" style="margin-top:8px"><button class="btn yellow" type="button" id="lpGo">' + (mine ? 'Make a new copy' : 'Make my lesson plan') + '</button><span class="small" id="lpMsg"></span></div>' +
-    '<p class="small muted slsa-mb0">It opens in Google Sheets and is saved in your folder.</p>';
+    '<p class="small muted slsa-mb0">It opens in Google Sheets in the SLSA lesson plan format and is saved in your folder. Fill in your objectives, can-do statements and stages there. The alignment check at the bottom shows what still needs linking.</p>';
   $('lpGo').onclick = function () {
     $('lpGo').disabled = true; $('lpMsg').textContent = 'Making your lesson plan… (about 10 seconds)';
-    callT('apiMakeLessonPlan', m.moduleId, { cls: $('lpCls').value.trim(), date: $('lpDate').value, students: $('lpN').value.trim(), about: $('lpAbout').value.trim() }).then(function (r) {
+    callT('apiMakeLessonPlan', m.moduleId, { cls: $('lpCls').value.trim(), date: $('lpDate').value, students: $('lpN').value.trim(), topic: $('lpTopic').value.trim(),
+      problem: $('lpProblem').value.trim(), pillar1: $('lpP1').value, pillar2: $('lpP2').value, sel: $('lpSel').value, selStrategy: $('lpSelHow').value.trim() }).then(function (r) {
       m.myPlan = { url: r.url, at: new Date().toISOString() }; planMaker(m, slot); toast('Your lesson plan is ready.');
     }).catch(function (e) { $('lpGo').disabled = false; $('lpMsg').textContent = e.message; });
   };
