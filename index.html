@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-<script>window.SLSA_API_URL = "https://script.google.com/macros/s/AKfycbzJM4J6iye1_sS4Hemxef6CH8BMtpj7eud-2HnAOLFL_nRRo7LFMP5n-uGtwPTCTffyVw/exec"; window.SLSA_BUILD = "4884836";</script>
+<script>window.SLSA_API_URL = "https://script.google.com/macros/s/AKfycbzJM4J6iye1_sS4Hemxef6CH8BMtpj7eud-2HnAOLFL_nRRo7LFMP5n-uGtwPTCTffyVw/exec"; window.SLSA_BUILD = "aa84869";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1B3A6B">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -420,6 +420,7 @@ div.f{display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:
 .lpgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media (max-width:760px){.lpgrid4,.lpgrid3{grid-template-columns:1fr 1fr}}
 @media (max-width:480px){.lpgrid4,.lpgrid3{grid-template-columns:1fr}}
+.slsa-lpguide{background:var(--green-soft);margin-bottom:10px;gap:4px}.slsa-lpguide textarea{width:100%;min-height:96px;font:inherit}.slsa-lpguide .lpgrid4{margin-top:6px}
 .lpaim{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:10px;align-items:start}
 @media (max-width:620px){.lpaim{grid-template-columns:1fr}}
 .lplink{background:none;border:0;padding:2px 0;font:inherit;font-size:13px;color:#1c7a3a;font-weight:600;text-decoration:underline;cursor:pointer}
@@ -2077,7 +2078,12 @@ function planMaker(m, slot) {
   var sel = function (id, list, first) { return '<select id="' + id + '"><option value="">' + first + '</option>' + list.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join('') + '</select>'; };
   slot.innerHTML = '<h4 style="margin:0 0 4px">Start from the SLSA lesson plan template</h4>' +
     '<p class="small muted">Plan it the SLSA way: a real problem, objectives and can-do statements you can see, and every activity linked to them.</p>' +
-    (mine ? '<div class="notice ok">Your lesson plan is ready. <a href="' + esc(mine.url) + '" target="_blank" rel="noopener" data-nopop><b>Open it in Google Sheets</b></a></div>' : '') +
+    (mine ? '<div class="notice ok">Your lesson plan is ready. <a href="' + esc(mine.url) + '" target="_blank" rel="noopener" data-nopop><b>Open it in Google Sheets</b></a>' +
+      (m._guideSum ? '<br><span class="small">' + esc(m._guideSum) + '</span>' : '') + '</div>' : '') +
+    '<div class="lpbox slsa-lpguide"><h4 style="margin:0 0 4px">Have the lesson guide? Paste it here <span class="small muted">(optional, fastest)</span></h4>' +
+    '<p class="small muted" style="margin:0 0 6px">Open the lesson guide in Google Docs, select everything, copy, and paste it below. The app fills the whole plan: objectives, can-dos, every stage with what you and the students do, and the progress report. It adds a Problem stage if the guide has none and fits the times to your class length.</p>' +
+    '<textarea id="lpGuide" rows="4" placeholder="Paste the whole lesson guide here, from the title down to the progress report"></textarea>' +
+    '<div class="lpgrid4" style="margin-top:8px"><label class="f">Class length (minutes)<input type="number" id="lpDur" min="20" max="180" step="5" value="60" inputmode="numeric"></label></div></div>' +
     '<div class="lpgrid4"><label class="f">Class<input type="text" id="lpCls" placeholder="e.g. Kids F1-A Tue/Thu 4pm"></label>' +
     '<label class="f">Date<input type="date" id="lpDate" value="' + lpToday() + '"></label>' +
     '<label class="f"># of students<input type="text" id="lpN" placeholder="e.g. 8"></label>' +
@@ -2088,11 +2094,16 @@ function planMaker(m, slot) {
     '<label class="f">SEL skill' + sel('lpSel', LP_SEL, 'Choose') + '</label>' +
     '<label class="f">SEL strategy you will teach<input type="text" id="lpSelHow" placeholder="e.g. Stop, breathe, then talk"></label></div>' +
     '<div class="row" style="margin-top:8px"><button class="btn yellow" type="button" id="lpGo">' + (mine ? 'Make a new copy' : 'Make my lesson plan') + '</button><span class="small" id="lpMsg"></span></div>' +
-    '<p class="small muted slsa-mb0">It opens in Google Sheets in the SLSA lesson plan format and is saved in your folder. Fill in your objectives, can-do statements and stages there. The alignment check at the bottom shows what still needs linking.</p>';
+    '<p class="small muted slsa-mb0">Nothing here is required. It opens in Google Sheets in the SLSA lesson plan format and is saved in your folder. With a lesson guide, check the Serves and Evidence columns: they are a first guess. Without one, fill in your objectives, can-dos and stages there. The alignment check at the bottom shows what still needs linking.</p>';
   $('lpGo').onclick = function () {
-    $('lpGo').disabled = true; $('lpMsg').textContent = 'Making your lesson plan… (about 10 seconds)';
+    var guide = $('lpGuide').value;
+    $('lpGo').disabled = true; $('lpMsg').textContent = guide.trim() ? 'Reading the lesson guide and making your lesson plan… (about 15 seconds)' : 'Making your lesson plan… (about 10 seconds)';
     callT('apiMakeLessonPlan', m.moduleId, { cls: $('lpCls').value.trim(), date: $('lpDate').value, students: $('lpN').value.trim(), topic: $('lpTopic').value.trim(),
-      problem: $('lpProblem').value.trim(), pillar1: $('lpP1').value, pillar2: $('lpP2').value, sel: $('lpSel').value, selStrategy: $('lpSelHow').value.trim() }).then(function (r) {
+      problem: $('lpProblem').value.trim(), pillar1: $('lpP1').value, pillar2: $('lpP2').value, sel: $('lpSel').value, selStrategy: $('lpSelHow').value.trim(),
+      guide: guide, duration: Number($('lpDur').value) || 60 }).then(function (r) {
+      var g = r.guide;
+      m._guideSum = g ? 'Read ' + g.stages + ' stages (' + g.guideMinutes + ' minutes), ' + g.objectives + ' objectives and ' + g.candos + ' can-dos from the guide. Your plan has ' + g.rows + ' steps, ' + g.minutes + ' minutes' +
+        (g.added.length ? ', with a ' + g.added.join(' and a ') + ' stage added' : '') + '.' : '';
       m.myPlan = { url: r.url, at: new Date().toISOString() }; planMaker(m, slot); toast('Your lesson plan is ready.');
     }).catch(function (e) { $('lpGo').disabled = false; $('lpMsg').textContent = e.message; });
   };
